@@ -1,8 +1,8 @@
-from mcp.server.fastmcp.prompts import base
-from mcp.server.fastmcp import FastMCP
+from mcp.server.mcpserver.prompts import base
+from mcp.server.mcpserver import MCPServer
 from pydantic import Field
 
-mcp = FastMCP("DocumentMCP", log_level="ERROR")
+mcp = MCPServer("DocumentMCP", description="Document Management MCP", log_level="ERROR")
 
 
 docs = {
