@@ -32,6 +32,18 @@ class CliChat(Chat):
     ) -> list[PromptMessage]:
         return await self.doc_client.get_prompt(command, {"doc_id": doc_id})
 
+    async def complete_prompt_argument(
+        self,
+        prompt_name: str,
+        arg_name: str,
+        value: str,
+    ) -> list[str]:
+        return await self.doc_client.complete_prompt_argument(
+            prompt_name, 
+            arg_name, 
+            value
+        )
+
     async def _extract_resources(self, query: str) -> str:
         mentions = [word[1:] for word in query.split() if word.startswith("@")]
 

@@ -71,6 +71,22 @@ class MCPClient:
 
         return response
 
+    async def complete_prompt_argument(
+            self, 
+            prompt_name: str, 
+            arg_name: str, 
+            value: str
+    ) -> list[str]:
+        result = await self.session().complete(
+            ref=types.PromptReference(name=prompt_name),
+            argument={
+                "name": arg_name,
+                "value": value
+            }
+        )
+
+        return result.completion.values
+
     async def cleanup(self):
         await self._exit_stack.aclose()
         self._session = None
@@ -82,7 +98,6 @@ class MCPClient:
     async def __aexit__(self, exc_type, exc_val, exc_tb):
         await self.cleanup()
 
-
 # For testing
 async def main():
     async with MCPClient(
@@ -90,8 +105,10 @@ async def main():
         command="uv",
         args=["run", "mcp_server.py"],
     ) as _client:
-        result = await _client.list_tools()
-        print("Tools:", result)
+        #result = await _client.list_tools()
+        result = await _client.complete_prompt_argument("format", "doc_id", "")
+        print(result)
+
 
 
 if __name__ == "__main__":

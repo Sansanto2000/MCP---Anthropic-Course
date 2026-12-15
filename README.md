@@ -118,3 +118,8 @@ La vista de testeo del servidor se puede levantar ejecutando:
 ```
 uv run mcp dev mcp_server.py
 ```
+
+El `mcp_client.py` tiene un cuerpo main que sirve para testear funciones, se ejecuta con:
+```
+uv run mcp_client.py
+```

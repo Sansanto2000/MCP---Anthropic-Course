@@ -1,5 +1,6 @@
 from mcp.server.mcpserver.prompts import base
 from mcp.server.mcpserver import MCPServer
+from mcp.types import Completion, PromptReference, ResourceTemplateReference
 from pydantic import Field
 
 mcp = MCPServer("DocumentMCP", description="Document Management MCP", log_level="ERROR")
@@ -14,7 +15,7 @@ docs = {
     "spec.txt": "These specifications define the technical requirements for the equipment.",
 }
 
-# TODO: Write a tool to read a doc
+
 @mcp.tool(
     name="read_doc_content",
     description="Read the content of a document and return it as a string"
@@ -27,7 +28,7 @@ def read_doc_content(
     
     return docs[doc_id]
 
-# TODO: Write a tool to edit a doc
+
 @mcp.tool(
     name="edit_document",
     description="Edit a document by replacing a string in the documents content with a new string."
@@ -42,7 +43,7 @@ def edit_document(
     
     docs[doc_id] = docs[doc_id].replace(old_str, new_str)
 
-# resource to return all doc id's
+
 @mcp.resource(
     "docs://documents",
     mime_type="application/json"
@@ -50,7 +51,7 @@ def edit_document(
 def list_docs() -> list[str]:
     return list(docs.keys())
 
-# resource to return the contents of a particular doc
+
 @mcp.resource(
     "docs://documents/{doc_id}",
     mime_type="text/plain"
@@ -62,8 +63,6 @@ def doc(doc_id: str) -> str:
     return docs[doc_id]
 
 
-
-# prompt to rewrite a doc in markdown format
 @mcp.prompt(
     name="format",
     description="Rewrites the contents of the documents in Markdown format."
@@ -87,6 +86,23 @@ Use the 'edit_document' tool to edit the document. After the document has been e
 
 # TODO: Write a prompt to summarize a doc
 
+@mcp.completion()
+async def handle_completion(
+    ref: PromptReference | ResourceTemplateReference, 
+    argument, 
+    context
+) -> Completion | None:
+    if isinstance(ref, PromptReference):
+        if ref.name in ("format", "summarize"):
+            if argument.name == "doc_id":
+                matching_docs = [d for d in list_docs() if d.lower().startswith(argument.value.lower())]
+                return Completion(
+                    values=sorted(matching_docs),
+                    total=len(matching_docs),
+                    has_more=False,
+                )
+            
+    return None
 
 if __name__ == "__main__":
     mcp.run(transport="stdio")

@@ -1,6 +1,6 @@
-from typing import List, Optional
+from typing import AsyncGenerator, List, Optional
 from prompt_toolkit import PromptSession
-from prompt_toolkit.completion import Completer, Completion
+from prompt_toolkit.completion import CompleteEvent, Completer, Completion
 from prompt_toolkit.key_binding import KeyBindings
 from prompt_toolkit.styles import Style
 from prompt_toolkit.history import InMemoryHistory
@@ -37,7 +37,8 @@ class CommandAutoSuggest(AutoSuggest):
 
 
 class UnifiedCompleter(Completer):
-    def __init__(self):
+    def __init__(self, agent: CliChat):
+        self.agent = agent
         self.prompts = []
         self.prompt_dict = {}
         self.resources = []
@@ -83,31 +84,43 @@ class UnifiedCompleter(Completer):
                         )
                 return
 
+            
+    async def get_completions_async(
+        self, 
+        document: Document, 
+        complete_event: CompleteEvent
+    ) -> AsyncGenerator[Completion, None]:
+        text = document.text
+        if text.startswith("/"):
+            parts = text[1:].split()
             if len(parts) == 1 and text.endswith(" "):
+                prefix = ""
+            elif len(parts) == 2 and not text.endswith(" "):
+                prefix = parts[1]
+            else:
+                prefix = None
+
+            if prefix is not None:
                 cmd = parts[0]
-
-                if cmd in self.prompt_dict:
-                    for id in self.resources:
+            
+                if cmd in self.prompt_dict and self.prompt_dict[cmd].arguments:
+                    result = await self.agent.complete_prompt_argument(
+                        prompt_name=cmd,
+                        arg_name=self.prompt_dict[cmd].arguments[0].name,
+                        value=prefix
+                    )
+                    for item in result:
                         yield Completion(
-                            id,
-                            start_position=0,
-                            display=id,
+                            text=item, 
+                            start_position=-len(prefix),
+                            display=item,
+                            display_meta="Document"
                         )
-                return
+                    return
 
-            if len(parts) >= 2:
-                doc_prefix = parts[-1]
-
-                for resource in self.resources:
-                    if "id" in resource and resource["id"].lower().startswith(
-                        doc_prefix.lower()
-                    ):
-                        yield Completion(
-                            resource["id"],
-                            start_position=-len(doc_prefix),
-                            display=resource["id"],
-                        )
-                return
+        
+        for item in self.get_completions(document, complete_event): 
+            yield item
 
 
 class CliApp:
@@ -116,7 +129,7 @@ class CliApp:
         self.resources = []
         self.prompts = []
 
-        self.completer = UnifiedCompleter()
+        self.completer = UnifiedCompleter(agent)
 
         self.command_autosuggester = CommandAutoSuggest([])
 
@@ -172,7 +185,7 @@ class CliApp:
                 }
             ),
             complete_while_typing=True,
-            complete_in_thread=True,
+            complete_in_thread=False,
             auto_suggest=self.command_autosuggester,
         )
 
