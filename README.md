@@ -111,3 +111,10 @@ To fully implement the MCP features:
 ### Linting and Typing Check
 
 There are no lint or type checks implemented.
+
+## Test
+
+La vista de testeo del servidor se puede levantar ejecutando:
+```
+uv run mcp dev mcp_server.py
+```
